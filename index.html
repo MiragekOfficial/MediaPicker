@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Picker test page</title>
+
+<!-- Your project's theme variables (adjust the path to where __colors.css lives) -->
+<link rel="stylesheet" href="https://elephor.xyz/assets/css/__colors.css">
+
+<!-- The two component assets. api.php must sit next to media-picker.js -->
+<link rel="stylesheet" href="media-picker.css">
+<script src="media-picker.js"></script>
+
+<style>
+    body { margin: 0; background: var(--bg-page); color: var(--text-primary); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    h2 { margin: 28px 0 10px; font-size: 16px; }
+    p.lead { margin: 0 0 24px; color: var(--text-secondary); }
+    .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button.t { height: 36px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); cursor: pointer; font: inherit; }
+    button.t:hover { background: var(--bg-hover); }
+    button.t.primary { background: var(--accent); border-color: var(--accent); color: var(--text-inverse); }
+    input.field { height: 36px; flex: 1 1 280px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font: inherit; }
+    img.cover { display: block; max-width: 240px; max-height: 160px; margin-top: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+    pre { margin: 0; max-height: 280px; overflow: auto; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--text-secondary); white-space: pre-wrap; }
+    .log { margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+    <h1>Media Picker</h1>
+    <p class="lead">Try each mode, then check the result log. Use the theme button to verify dark and light.</p>
+
+    <div class="row">
+        <button type="button" class="t" id="theme">Switch to light theme</button>
+    </div>
+
+    <h2>1. Declarative trigger (fills an input and an image)</h2>
+    <div class="card">
+        <div class="row">
+            <input class="field" id="cover" type="text" placeholder="No file chosen" readonly>
+            <button type="button" class="t primary" data-media-picker data-mp-accept="image"
+                    data-mp-target="#cover" data-mp-preview="#coverImg" data-mp-title="Choose a cover image">Choose image</button>
+        </div>
+        <img class="cover" id="coverImg" alt="Selected cover" hidden>
+    </div>
+
+    <h2>2. JavaScript API</h2>
+    <div class="card">
+        <div class="row">
+            <button type="button" class="t" id="single">Single, any file</button>
+            <button type="button" class="t" id="multi">Multiple, any file</button>
+            <button type="button" class="t" id="images">Multiple, images only</button>
+            <button type="button" class="t" id="pdfs">PDFs only (.pdf)</button>
+            <button type="button" class="t" id="readonly">Browse only (no upload or manage)</button>
+        </div>
+    </div>
+
+    <h2>Result</h2>
+    <div class="card"><pre id="out">Nothing selected yet.</pre></div>
+    <div class="log" id="events"></div>
+</main>
+
+<script>
+    const out = document.getElementById('out');
+    const show = (label, files) => {
+        out.textContent = label + '\n' + (files ? JSON.stringify(files, null, 2) : 'Cancelled (null)');
+    };
+    const bind = (id, opts) => document.getElementById(id).addEventListener('click', () => {
+        MediaPicker.open(opts).then(files => show(id, files));
+    });
+
+    bind('single', { title: 'Pick one file' });
+    bind('multi', { multiple: true, title: 'Pick files' });
+    bind('images', { multiple: true, accept: ['image'], title: 'Pick images' });
+    bind('pdfs', { accept: ['.pdf'], title: 'Pick a PDF' });
+    bind('readonly', { allowUpload: false, allowManage: false, title: 'Browse' });
+
+    // Event hooks
+    const log = document.getElementById('events');
+    ['open', 'select', 'cancel', 'close', 'upload', 'error'].forEach(name => {
+        MediaPicker.on(name, d => console.log('[mediapicker]', name, d));
+    });
+
+    // Theme toggle: the picker follows your CSS variables automatically
+    const btn = document.getElementById('theme');
+    btn.addEventListener('click', () => {
+        const light = document.documentElement.getAttribute('data-theme') === 'light';
+        if (light) { document.documentElement.removeAttribute('data-theme'); } else { document.documentElement.setAttribute('data-theme', 'light'); }
+        btn.textContent = light ? 'Switch to light theme' : 'Switch to dark theme';
+    });
+
+    // The declarative trigger also fires this event
+    document.addEventListener('mediapicker:select', e => {
+        if (e.target && e.target.id === undefined) { return; }
+    });
+    console.log('API endpoint:', MediaPicker.apiUrl);
+</script>
+</body>
+</html>
