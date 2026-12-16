@@ -1,5 +1,5 @@
 /*!
- * Media Picker 2.1.0 — vanilla JS media library modal.
+ * Media Picker — vanilla JS media library modal.
  *
  * File-explorer UI matching the target layout:
  * - Top address/navigation bar (Home, Back, Forward, Up, Refresh, Breadcrumb + Search)
